@@ -1,0 +1,159 @@
+.achievements-section {
+    background: linear-gradient(135deg, #fff0f3 0%, #FFF5F7 50%, #fff0f3 100%);
+    position: relative;
+    overflow: hidden;
+}
+
+.achieve-bg {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.achieve-circle {
+    position: absolute;
+    border-radius: 50%;
+}
+
+.c1 {
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, rgba(255, 182, 193, 0.18) 0%, transparent 70%);
+    top: -200px;
+    right: -200px;
+}
+
+.c2 {
+    width: 400px;
+    height: 400px;
+    background: radial-gradient(circle, rgba(255, 105, 180, 0.12) 0%, transparent 70%);
+    bottom: -150px;
+    left: -100px;
+}
+
+.achieve-tag {
+    background: linear-gradient(135deg, #FF69B4, #ff9ebd);
+}
+
+.achieve-title {
+    color: #2D2D2D;
+}
+
+.achieve-title span {
+    background: linear-gradient(135deg, #FF69B4, #ff9ebd);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.achieve-sub {
+    opacity: 0.8;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    position: relative;
+    z-index: 1;
+}
+
+.stat-card {
+    padding: 32px 24px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    cursor: default;
+}
+
+.stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #FF69B4, #ff9ebd);
+    transform: scaleX(0);
+    transition: transform 0.3s ease;
+    transform-origin: left;
+}
+
+.stat-card:hover::before {
+    transform: scaleX(1);
+}
+
+.stat-icon {
+    font-size: 2.2rem;
+    margin-bottom: 12px;
+}
+
+.stat-number {
+    font-size: 3rem;
+    font-weight: 900;
+    background: linear-gradient(135deg, #FF69B4, #ff9ebd);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+    margin-bottom: 8px;
+}
+
+.stat-suffix {
+    font-size: 2rem;
+    font-weight: 800;
+}
+
+.stat-label-main {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #2D2D2D;
+    margin-bottom: 4px;
+}
+
+.stat-desc-small {
+    font-size: 0.78rem;
+    color: #aaa;
+}
+
+.achieve-quote {
+    text-align: center;
+    margin-top: 60px;
+    padding: 40px;
+    background: rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(20px);
+    border-radius: 24px;
+    border: 1px solid rgba(255, 182, 193, 0.25);
+    position: relative;
+    z-index: 1;
+}
+
+.achieve-quote p {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.1rem, 2.5vw, 1.5rem);
+    font-style: italic;
+    color: #2D2D2D;
+    margin-bottom: 12px;
+}
+
+.achieve-quote span {
+    color: #FF69B4;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+@media (max-width: 900px) {
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 480px) {
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .stat-number {
+        font-size: 2.5rem;
+    }
+}
