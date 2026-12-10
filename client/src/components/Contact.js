@@ -10,7 +10,10 @@ import {
 import './Contact.css';
 
 // ── Backend API base URL ────────────────────────────────────────────────────
-const API_URL = 'http://localhost:5000/api/contact';
+// Set REACT_APP_API_URL in Netlify (e.g. https://your-backend.onrender.com).
+// Falls back to the local Express server during development.
+const API_BASE_URL = (process.env.REACT_APP_API_URL || 'http://localhost:5000').replace(/\/+$/, '');
+const API_URL = `${API_BASE_URL}/api/contact`;
 
 // ── Contact info cards ──────────────────────────────────────────────────────
 const contactInfo = [
