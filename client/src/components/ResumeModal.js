@@ -32,7 +32,7 @@ function ResumeModal({ onClose }) {
             </head>
             <body>
                 <div class="resume-print-wrapper">${resumeContent}</div>
-                <script>window.onload = function(){ window.print(); }<\/script>
+                <script>window.onload = function(){ window.print(); }</script>
             </body>
             </html>
         `);
