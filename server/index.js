@@ -2,8 +2,8 @@
 const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
+const https = require('https');
 const { body, validationResult } = require('express-validator');
-const nodemailer = require('nodemailer');
 
 dotenv.config();
 
@@ -21,11 +21,10 @@ const allowedOrigins = [
     .filter(Boolean)
 ];
 
-// Allow only this Netlify site's deploy previews
 const netlifyPreviewRegex =
   /^https:\/\/(?:deploy-preview-\d+|[a-z0-9-]+)--darling-pony-c7720a\.netlify\.app$/;
 
-// Middleware
+// CORS middleware
 app.use(cors({
   origin: (origin, callback) => {
     if (
@@ -43,6 +42,65 @@ app.use(cors({
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Escape HTML characters in submitted form values
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[character]);
+}
+
+// Send email using Resend API
+function sendEmail(emailData) {
+  return new Promise((resolve, reject) => {
+    const request = https.request({
+      hostname: 'api.resend.com',
+      path: '/emails',
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${process.env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json'
+      }
+    }, response => {
+      let responseData = '';
+
+      response.on('data', chunk => {
+        responseData += chunk;
+      });
+
+      response.on('end', () => {
+        let result;
+
+        try {
+          result = JSON.parse(responseData);
+        } catch {
+          return reject(new Error('Invalid response from Resend'));
+        }
+
+        if (response.statusCode < 200 || response.statusCode >= 300) {
+          return reject(new Error(
+            result.message || result.name || 'Resend email failed'
+          ));
+        }
+
+        resolve(result);
+      });
+    });
+
+    request.on('error', reject);
+
+    request.setTimeout(20000, () => {
+      request.destroy(new Error('Resend request timed out'));
+    });
+
+    request.write(JSON.stringify(emailData));
+    request.end();
+  });
+}
 
 // Health check
 app.get('/', (req, res) => {
@@ -92,47 +150,45 @@ app.post(
 
     const { name, email, subject, message } = req.body;
 
-    if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
-      try {
-        const transporter = nodemailer.createTransport({
-          service: 'gmail',
-          auth: {
-            user: process.env.EMAIL_USER,
-            pass: process.env.EMAIL_PASS
-          }
-        });
-
-        await transporter.sendMail({
-          from: `"Portfolio Contact" <${process.env.EMAIL_USER}>`,
-          to: process.env.EMAIL_USER,
-          replyTo: email,
-          subject: 'New Portfolio Contact Message',
-          html: `
-            <h2>New Contact Form Submission</h2>
-            <p><strong>Name:</strong> ${name}</p>
-            <p><strong>Email:</strong> ${email}</p>
-            <p><strong>Subject:</strong> ${subject}</p>
-            <p><strong>Message:</strong></p>
-            <p>${message}</p>
-          `
-        });
-
-        console.log('Email sent successfully');
-
-      } catch (emailError) {
-        console.log('Email error:', emailError.message);
-
-        return res.status(500).json({
-          success: false,
-          message: 'Failed to send email. Please try again.'
-        });
+    try {
+      if (!process.env.RESEND_API_KEY) {
+        throw new Error('RESEND_API_KEY is missing');
       }
-    }
 
-    return res.status(200).json({
-      success: true,
-      message: 'Your message has been received! I will get back to you soon.'
-    });
+      if (!process.env.EMAIL_USER) {
+        throw new Error('EMAIL_USER is missing');
+      }
+
+      await sendEmail({
+        from: 'Portfolio Contact <onboarding@resend.dev>',
+        to: [process.env.EMAIL_USER],
+        reply_to: email,
+        subject: `New Portfolio Contact: ${subject}`,
+        html: `
+          <h2>New Contact Form Submission</h2>
+          <p><strong>Name:</strong> ${escapeHTML(name)}</p>
+          <p><strong>Email:</strong> ${escapeHTML(email)}</p>
+          <p><strong>Subject:</strong> ${escapeHTML(subject)}</p>
+          <p><strong>Message:</strong></p>
+          <p>${escapeHTML(message).replace(/\n/g, '<br>')}</p>
+        `
+      });
+
+      console.log('Email sent successfully through Resend');
+
+      return res.status(200).json({
+        success: true,
+        message: 'Your message has been received! I will get back to you soon.'
+      });
+
+    } catch (emailError) {
+      console.error('Resend email error:', emailError.message);
+
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to send email. Please try again.'
+      });
+    }
   }
 );
 
@@ -140,4 +196,5 @@ app.post(
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
+
 
